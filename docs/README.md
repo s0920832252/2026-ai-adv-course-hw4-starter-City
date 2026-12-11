@@ -71,6 +71,10 @@ npm run postman
 - 偏遠地區加收 200 元；當日急件加收 250 元。
 - 滿額免運不免除附加費。建立訂單時由伺服器端 `src/utils/shipping.js` 統一重算。
 
+## 優惠碼
+
+`POST /api/orders` 可選擇傳入 `couponCode`：`FLOWER100` 滿 800 元折 100 元；`SPRING10` 打 9 折、四捨五入並最多折 300 元；`SUMMER50` 已失效。優惠碼不分大小寫，折扣只作用於商品小計，免運門檻以折扣後小計判斷。失效或不符合條件的代碼會在建單前回 400，訂單、庫存和購物車不會變更。
+
 ## 常用指令
 
 | 指令 | 說明 |
@@ -80,8 +84,8 @@ npm run postman
 | `npm run dev:css` | Tailwind CSS watch 模式 |
 | `npm run css:build` | 編譯並壓縮 CSS |
 | `npm run test` | 同 `npm run test:unit` |
-| `npm run test:unit` | 執行單元與 API 測試（55 項） |
-| `npm run test:integration` | 執行結帳、DB、庫存、回滾與綠界整合測試（10 項） |
+| `npm run test:unit` | 執行單元與 API 測試（65 項） |
+| `npm run test:integration` | 執行結帳、DB、庫存、回滾與綠界整合測試（12 項） |
 | `npm run test:e2e` | 對已啟動的 3001 服務執行綠界網路 ATM 實測（1 項） |
 | `npm run test:acceptance` | 第四場 3 個 Issue 的驗收測試；可加檔名篩選，如 `npm run test:acceptance -- coupon` |
 | `npm run openapi` | 生成 openapi.json |

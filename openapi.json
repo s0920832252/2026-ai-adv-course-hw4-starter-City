@@ -245,6 +245,10 @@
                   },
                   "isExpress": {
                     "type": "boolean"
+                  },
+                  "couponCode": {
+                    "type": "string",
+                    "description": "選填優惠碼（不分大小寫），支援 FLOWER100、SPRING10、SUMMER50"
                   }
                 }
               }
@@ -271,6 +275,13 @@
                         "subtotal": {
                           "type": "integer"
                         },
+                        "discount": {
+                          "type": "integer"
+                        },
+                        "coupon_code": {
+                          "type": "string",
+                          "nullable": true
+                        },
                         "shipping_fee": {
                           "type": "integer"
                         },
@@ -292,6 +303,10 @@
                         },
                         "status": {
                           "type": "string"
+                        },
+                        "paymentToken": {
+                          "type": "string",
+                          "description": "15 分鐘有效且限定此訂單的付款表單憑證"
                         },
                         "items": {
                           "type": "array",
@@ -328,7 +343,7 @@
             }
           },
           "400": {
-            "description": "購物車為空或庫存不足或收件資訊缺失"
+            "description": "購物車為空、庫存不足、收件資訊錯誤或優惠碼無效"
           }
         }
       },
@@ -451,6 +466,13 @@
                         },
                         "subtotal": {
                           "type": "integer"
+                        },
+                        "discount": {
+                          "type": "integer"
+                        },
+                        "coupon_code": {
+                          "type": "string",
+                          "nullable": true
                         },
                         "shipping_fee": {
                           "type": "integer"
