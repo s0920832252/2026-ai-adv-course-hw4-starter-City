@@ -114,7 +114,8 @@ describe('Member order list filters and pagination', () => {
     const member = await registerUser();
 
     for (const query of [
-      '?status=unknown', '?status=', '?page=0', '?page=1.5', '?limit=-1', '?limit=0'
+      '?status=unknown', '?status=', '?page=0', '?page=1.5',
+      '?page=9007199254740991', '?limit=-1', '?limit=0'
     ]) {
       const res = await request(app)
         .get(`/api/orders${query}`)

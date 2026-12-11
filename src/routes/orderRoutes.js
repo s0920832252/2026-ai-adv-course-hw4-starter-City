@@ -367,10 +367,19 @@ router.get('/', (req, res) => {
   }
 
   const limit = Math.min(requestedLimit, 50);
+  const offset = (page - 1) * limit;
+  if (!Number.isSafeInteger(offset)) {
+    return res.status(400).json({
+      data: null,
+      error: 'VALIDATION_ERROR',
+      message: 'page 超出可處理範圍'
+    });
+  }
+
   const { orders, total } = listOrdersForUser(req.user.userId, {
     status,
     limit,
-    offset: (page - 1) * limit
+    offset
   });
 
   res.json({
