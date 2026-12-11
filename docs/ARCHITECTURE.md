@@ -370,11 +370,13 @@ server.js
 | recipient_email | TEXT | NOT NULL | 收件人 Email |
 | recipient_address | TEXT | NOT NULL | 收件地址 |
 | subtotal | INTEGER | NOT NULL | 下單時商品小計快照 |
+| discount | INTEGER | NOT NULL DEFAULT 0 | 優惠折扣快照 |
+| coupon_code | TEXT | 可為 NULL | 下單時使用的優惠碼（大寫快照） |
 | shipping_fee | INTEGER | NOT NULL DEFAULT 0 | 實收運費（基本運費 + 附加費） |
 | shipping_method | TEXT | NOT NULL DEFAULT 'home_delivery' | `home_delivery` 或 `convenience_store` |
 | is_remote_area | INTEGER | NOT NULL DEFAULT 0 | 偏遠地區快照（0/1） |
 | is_express | INTEGER | NOT NULL DEFAULT 0 | 當日急件快照（0/1） |
-| total_amount | INTEGER | NOT NULL | 訂單總金額（`subtotal + shipping_fee`） |
+| total_amount | INTEGER | NOT NULL | 訂單總金額（`subtotal - discount + shipping_fee`） |
 | status | TEXT | NOT NULL DEFAULT 'pending', CHECK IN ('pending','paid','failed') | 訂單狀態 |
 | merchant_trade_no | TEXT | 可為 NULL | 綠界交易編號（由 order_no 去除連字號產生，如 `ORD20260412A1B2C`） |
 | created_at | TEXT | NOT NULL DEFAULT datetime('now') | 建立時間 |
@@ -401,8 +403,8 @@ server.js
 ├─ 2. 取得用戶購物車所有品項（JOIN products 取得即時價格與庫存）
 ├─ 3. 檢查購物車是否為空 → 400 CART_EMPTY
 ├─ 4. 檢查每個品項庫存是否充足 → 400 STOCK_INSUFFICIENT（列出所有不足商品名稱）
-├─ 5. 計算 subtotal = Σ(price × quantity)
-├─ 6. Shipping 模組計算 shippingFee 與 totalAmount = subtotal + shippingFee
+├─ 5. 計算原始 subtotal = Σ(price × quantity)，Coupon 模組驗證 couponCode 並算出 discount
+├─ 6. Shipping 模組使用 subtotal - discount 判斷免運並計算 totalAmount = subtotal - discount + shippingFee
 ├─ 7. 生成 orderNo: ORD-YYYYMMDD-{5碼UUID}
 │
 └─ 8. 🔒 Transaction 開始

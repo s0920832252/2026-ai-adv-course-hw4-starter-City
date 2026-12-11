@@ -63,8 +63,7 @@ function testEnvOnly(req, res, next) {
  *                 type: boolean
  *               couponCode:
  *                 type: string
- *                 description: 選填優惠碼（不分大小寫）
- *                 enum: [FLOWER100, SPRING10, SUMMER50]
+ *                 description: 選填優惠碼（不分大小寫），支援 FLOWER100、SPRING10、SUMMER50
  *     responses:
  *       201:
  *         description: 訂單建立成功
