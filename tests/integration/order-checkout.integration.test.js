@@ -187,6 +187,8 @@ describe('Order checkout integration flow', () => {
     expect(orderResponse.body.error).toBeNull();
     expect(orderResponse.body.data).toMatchObject({
       subtotal: 1400,
+      discount: 0,
+      coupon_code: null,
       shipping_fee: 510,
       shipping_method: 'convenience_store',
       is_remote_area: true,
@@ -210,6 +212,8 @@ describe('Order checkout integration flow', () => {
       recipient_email: ORDER_PAYLOAD.recipientEmail,
       recipient_address: ORDER_PAYLOAD.recipientAddress,
       subtotal: 1400,
+      discount: 0,
+      coupon_code: null,
       shipping_fee: 510,
       shipping_method: 'convenience_store',
       is_remote_area: 1,
@@ -243,6 +247,8 @@ describe('Order checkout integration flow', () => {
     expect(detailResponse.body.data).toMatchObject({
       id: orderId,
       subtotal: 1400,
+      discount: 0,
+      coupon_code: null,
       shipping_fee: 510,
       total_amount: 1910
     });
@@ -271,6 +277,66 @@ describe('Order checkout integration flow', () => {
       'SELECT quantity FROM cart_items WHERE user_id = ? AND product_id = ?'
     ).get(member.user.id, primaryProduct.id);
     expect(cartItem.quantity).toBe(3);
+  });
+
+  it('applies coupons, uses the discounted subtotal for shipping, and stores a coupon snapshot', async () => {
+    const member = await registerMember('coupon-checkout@example.com');
+    const couponProduct = createProduct({ price: 1600, stock: 5 });
+    await addProductToCart(member.token, couponProduct.id, 1);
+
+    const response = await request(app)
+      .post('/api/orders')
+      .set('Authorization', `Bearer ${member.token}`)
+      .send({
+        ...ORDER_PAYLOAD,
+        shippingMethod: 'home_delivery',
+        isRemoteArea: false,
+        isExpress: false,
+        couponCode: 'flower100'
+      });
+
+    expectEnvelope(response, 201);
+    expect(response.body.data).toMatchObject({
+      subtotal: 1600,
+      discount: 100,
+      coupon_code: 'FLOWER100',
+      shipping_fee: 0,
+      total_amount: 1500
+    });
+
+    const orderId = response.body.data.id;
+    const storedOrder = db.prepare(
+      'SELECT discount, coupon_code, total_amount FROM orders WHERE id = ?'
+    ).get(orderId);
+    expect(storedOrder).toMatchObject({
+      discount: 100,
+      coupon_code: 'FLOWER100',
+      total_amount: 1500
+    });
+
+    const detail = await request(app)
+      .get(`/api/orders/${orderId}`)
+      .set('Authorization', `Bearer ${member.token}`);
+    expect(detail.body.data).toMatchObject({ coupon_code: 'FLOWER100', discount: 100 });
+  });
+
+  it('leaves orders, stock, and cart unchanged when a coupon is invalid', async () => {
+    const member = await registerMember('coupon-invalid@example.com');
+    await addProductToCart(member.token, primaryProduct.id, 1);
+
+    const response = await request(app)
+      .post('/api/orders')
+      .set('Authorization', `Bearer ${member.token}`)
+      .send({ ...ORDER_PAYLOAD, couponCode: 'SUMMER50' });
+
+    expectEnvelope(response, 400);
+    expect(response.body.error).toBe('COUPON_EXPIRED');
+    expect(db.prepare('SELECT COUNT(*) AS count FROM orders').get().count).toBe(0);
+    expect(db.prepare('SELECT stock FROM products WHERE id = ?').get(primaryProduct.id).stock).toBe(10);
+    const cartCount = db.prepare(
+      'SELECT COUNT(*) AS count FROM cart_items WHERE user_id = ?'
+    ).get(member.user.id).count;
+    expect(cartCount).toBe(1);
   });
 
   it('rolls back the entire transaction when an order item insert fails midway', async () => {

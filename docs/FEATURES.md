@@ -8,13 +8,14 @@
 | 商品瀏覽 | ✅ 完成 | 公開商品列表與詳情 |
 | 購物車管理 | ✅ 完成 | 雙模式認證（JWT / Session ID），登入時合併訪客購物車 |
 | 配送費用 | ✅ 完成 | 宅配/超商、滿額免基本運費、偏遠/急件附加費 |
+| 優惠碼 | ✅ 完成 | FLOWER100、SPRING10、SUMMER50；折扣快照與折扣後免運判斷 |
 | 訂單管理 | ✅ 完成 | 建立、查詢、模擬付款（僅測試環境） |
 | 綠界金流串接 | ✅ 完成 | ECPay AIO 付款、QueryTradeInfo 查詢驗證 |
 | 後台商品管理 | ✅ 完成 | 商品 CRUD |
 | 後台訂單管理 | ✅ 完成 | 訂單查詢與狀態篩選 |
 | 前台頁面 | ✅ 完成 | EJS + Tailwind CSS |
 | 後台頁面 | ✅ 完成 | EJS + Tailwind CSS |
-| 測試 | ✅ 完成 | 55 項 Unit/API + 10 項 Integration + 1 項綠界真實付款 E2E |
+| 測試 | ✅ 完成 | 65 項 Unit/API + 12 項 Integration + 10 項 Coupon acceptance + 1 項綠界真實付款 E2E |
 | API 文件 | ✅ 完成 | Swagger/OpenAPI 生成與 Postman Collection 自動轉換 |
 
 ---
@@ -255,17 +256,28 @@
 | shippingMethod | string | 是 | `home_delivery` 或 `convenience_store` |
 | isRemoteArea | boolean | 是 | 是否為偏遠地區 |
 | isExpress | boolean | 是 | 是否為當日急件 |
+| couponCode | string | 否 | `FLOWER100`、`SPRING10` 或 `SUMMER50`，不分大小寫 |
 
 **業務邏輯**：
 1. 驗證收件人欄位、Email 格式及配送條件
 2. 從 `cart_items JOIN products` 取得購物車品項（僅查 `user_id`，不含 session）
 3. 購物車為空 → 400 CART_EMPTY
 4. 逐品項檢查庫存，不足者收集名稱 → 400「以下商品庫存不足：名稱1, 名稱2」
-5. 依資料庫價格計算 `subtotal = Σ(price × quantity)`
-6. 調用 Shipping 模組計算 `shippingFee`，並得 `totalAmount = subtotal + shippingFee`
+5. 依資料庫價格計算原始商品小計 `subtotal = Σ(price × quantity)`，再透過 `src/utils/coupon.js` 驗證優惠碼並計算 `discount`
+6. 以 `subtotal - discount` 呼叫 Shipping 模組；免運門檻以折扣後商品小計計算，總額為 `subtotal - discount + shipping_fee`
 7. 生成 `orderNo = ORD-YYYYMMDD-{5碼UUID大寫}`（日期採台北時間）
-8. **Transaction**：INSERT order（含配送快照） → INSERT order_items（快照名稱+價格） → UPDATE stock → DELETE cart_items
-9. 回傳 201 + 訂單詳情（含 `subtotal`、`shipping_fee`、`total_amount`）
+8. **Transaction**：INSERT order（含優惠與配送快照） → INSERT order_items（快照名稱+價格） → UPDATE stock → DELETE cart_items
+9. 回傳 201 + 訂單詳情（含 `subtotal`、`discount`、`coupon_code`、`shipping_fee`、`total_amount`）及付款憑證
+
+**優惠碼規則**：
+
+| 優惠碼 | 折扣 | 條件 |
+|--------|------|------|
+| `FLOWER100` | 折抵 100 元 | 原始商品小計滿 800 元 |
+| `SPRING10` | 商品小計 9 折，折扣四捨五入至整數，最多折 300 元 | 無門檻 |
+| `SUMMER50` | 已失效，不可使用 | 一律回 400 |
+
+優惠碼不分大小寫；折扣只作用於商品小計、不折抵運費。無效、已失效或未達門檻時，在建立訂單前回 400，不扣庫存也不清空購物車。未使用優惠碼時 `discount` 為 0、`coupon_code` 為 `null`。
 
 **錯誤情境**：
 
@@ -276,6 +288,7 @@
 | 400 | VALIDATION_ERROR | 配送方式不支援，或偏遠/急件旗標非 boolean |
 | 400 | CART_EMPTY | 購物車為空 |
 | 400 | STOCK_INSUFFICIENT | 庫存不足（訊息中列出所有不足商品名稱） |
+| 400 | INVALID_COUPON / COUPON_EXPIRED / COUPON_MINIMUM_NOT_MET | 優惠碼無效、已失效或未達使用門檻 |
 
 ### GET /api/orders — 訂單列表
 
@@ -291,6 +304,7 @@
 - 查詢條件含 `user_id`，他人訂單視為 404
 - order_items 中的 product_name / product_price 為下單時快照
 - `subtotal`、`shipping_fee`、配送方式與附加條件均為下單時快照
+- 回傳下單時的 `coupon_code` 與 `discount` 快照
 
 **錯誤情境**：
 

@@ -34,6 +34,7 @@
 │   │   └── errorHandler.js         # 全域錯誤處理：依狀態碼對應錯誤碼與安全訊息，500 一律回「伺服器內部錯誤」
 │   ├── utils/
 │   │   ├── ecpay.js                # 綠界 ECPay 工具：CheckMacValue 簽章、URL 編碼、AIO 表單產生、QueryTradeInfo 查詢
+│   │   ├── coupon.js                # 優惠碼純邏輯：規則、門檻、大小寫正規化與折扣計算
 │   │   ├── shipping.js             # 配送費用純邏輯：基本運費、免運門檻、偏遠/急件附加費
 │   │   └── validators.js           # 共用輸入驗證：非空字串、選填字串、正整數
 │   ├── services/
@@ -418,6 +419,10 @@ server.js
 ## Shipping 模組
 
 `src/utils/shipping.js` 不依賴 Express 或資料庫，專責根據 `subtotal`、配送方式、偏遠地區與當日急件條件，計算基本運費、附加費、最終運費與訂單總額。滿 1,500 元僅免基本運費，附加費仍依條件累加。建立訂單路由不接受前端自行計算的金額。
+
+## Coupon 模組
+
+`src/utils/coupon.js` 是不依賴 Express 或資料庫的純邏輯模組，集中優惠碼有效狀態、最低小計門檻、大小寫正規化、折扣四捨五入和折扣上限。訂單路由先驗證優惠碼，再以折扣後商品小計計算運費；訂單 transaction 將原始 `subtotal`、`discount`、`coupon_code`、運費與總額一起保存。
 
 ## 綠界金流付款流程
 
