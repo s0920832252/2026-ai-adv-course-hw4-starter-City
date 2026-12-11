@@ -6,6 +6,7 @@
 
 ### Added
 - 結帳優惠碼模組：`FLOWER100`、`SPRING10` 與已失效的 `SUMMER50`；訂單保存優惠與折扣快照，運費依折扣後小計判斷免運
+- 會員訂單列表支援狀態篩選與分頁，並限制查詢結果只包含目前登入會員的訂單
 
 ### Changed
 - 抽出 `src/services/orderService.js`（訂單查詢、序列化與建單 transaction）與 `src/services/paymentService.js`（QueryTradeInfo 結果判斷與付款狀態更新）
